@@ -1,6 +1,6 @@
 # Mantine Depth Select Component
 
-<img alt="Mantine Depth Select" src="https://github.com/gfazioli/mantine-depth-select/blob/master/logo.jpeg" />
+<img alt="Mantine Depth Select" src="https://mantine-extensions.vercel.app/images/mantine-depth-select.jpeg" />
 
 <div align="center">
 
