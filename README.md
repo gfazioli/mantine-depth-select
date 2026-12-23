@@ -27,6 +27,12 @@ It requires **Mantine 9.x** and **React 19**.
 
 The [Mantine Depth Select](https://gfazioli.github.io/mantine-depth-select/) component is a 3D stack select inspired by macOS Time Machine for React applications built with Mantine. Navigate through stacked cards with perspective transforms and smooth transitions.
 
+## Video tutorial
+
+[![Add a 3D card stack to your page | Mantine Extensions Tutorial 17](https://i.ytimg.com/vi/TXlCExSsim8/maxresdefault.jpg)](https://www.youtube.com/watch?v=TXlCExSsim8)
+
+**Add a 3D card stack to your page** (2:00): install Depth Select, give it a list of cards, tie the choice to your page with value and onChange, move through it with the pointer, the wheel and the keyboard, spread the cards behind with scaleStep and translateYStep, take their blur off with blurStep, and let the stack start over with loop. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Features
 
 - 🃏 **3D Stack Effect**: Cards stacked with perspective transforms (scale, translateY, opacity, blur)
