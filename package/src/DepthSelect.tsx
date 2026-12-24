@@ -170,7 +170,13 @@ function getCardDepth(
 }
 
 /** What handles its own keys: a field where the caret or the value moves with the same ones */
-const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const EDITABLE = [
+  // A checkbox, a switch and a button are inputs too, with no use for them
+  'input:not([type="checkbox"]):not([type="button"]):not([type="submit"]):not([type="reset"])',
+  'textarea',
+  'select',
+  '[contenteditable]:not([contenteditable="false"])',
+].join(', ');
 
 function getCardStyle(
   relativeIndex: number,
@@ -291,26 +297,16 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
   const canGoPrevious = loop ? items.length > 1 : activeIndex > 0;
 
   const goNext = useCallback(() => {
-    if (items.length === 0) {
-      return;
+    if (canGoNext) {
+      handleChange(items[(activeIndex + 1) % items.length].value);
     }
-    if (activeIndex < items.length - 1) {
-      handleChange(items[activeIndex + 1].value);
-    } else if (loop) {
-      handleChange(items[0].value);
-    }
-  }, [activeIndex, items, loop, handleChange]);
+  }, [activeIndex, items, canGoNext, handleChange]);
 
   const goPrevious = useCallback(() => {
-    if (items.length === 0) {
-      return;
+    if (canGoPrevious) {
+      handleChange(items[(activeIndex - 1 + items.length) % items.length].value);
     }
-    if (activeIndex > 0) {
-      handleChange(items[activeIndex - 1].value);
-    } else if (loop) {
-      handleChange(items[items.length - 1].value);
-    }
-  }, [activeIndex, items, loop, handleChange]);
+  }, [activeIndex, items, canGoPrevious, handleChange]);
 
   const goFirst = useCallback(() => {
     if (items.length > 0) {
