@@ -432,7 +432,7 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
   const steps = loop ? Math.min(deeperSteps, count - deeperSteps) : Math.abs(deeperSteps);
   const isJumping = drawnIndex >= 0 && steps > 1;
 
-  if (drawnValue !== activeValue && !isJumping) {
+  if (!Object.is(drawnValue, activeValue) && !isJumping) {
     setDrawnValue(activeValue);
   }
 
