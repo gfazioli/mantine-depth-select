@@ -1,5 +1,5 @@
 import { DepthSelect } from '@gfazioli/mantine-depth-select';
-import { Badge, Card, Text, Title } from '@mantine/core';
+import { Badge, Card, Stack, Text, Title } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
 function Demo() {
@@ -95,7 +95,12 @@ function Demo() {
 
 export const itemChildren: MantineDemo = {
   type: 'code',
-  component: Demo,
+  // Room for the cards behind, which rise above the stack
+  component: () => (
+    <Stack pt={60}>
+      <Demo />
+    </Stack>
+  ),
   centered: true,
   defaultExpanded: false,
   code,
