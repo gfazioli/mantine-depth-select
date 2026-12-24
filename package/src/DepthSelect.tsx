@@ -143,6 +143,11 @@ const varsResolver = createVarsResolver<DepthSelectFactory>(
   })
 );
 
+/** How many cards deeper `to` is than `from`; in a loop always the way round that goes deeper */
+function getDistance(from: number, to: number, count: number, loop: boolean): number {
+  return loop ? (to - from + count) % count : to - from;
+}
+
 /**
  * Depth of a card relative to the active one: -1 is the card that just left the front, 0 the
  * front card, 1 the next one and so on; depths past the visible window are not rendered.
@@ -160,23 +165,8 @@ function getCardDepth(
   maxVisible: number,
   loop: boolean
 ): number {
-  if (!loop) {
-    return index - activeIndex;
-  }
-  const depth = (index - activeIndex + count) % count;
-  return depth === count - 1 && depth > maxVisible ? -1 : depth;
-}
-
-/**
- * Where to draw a card out of the stack around `activeIndex`: the slot it left by, or the one it
- * comes in from. Moving deeper the cards leave by the front (depth -1) and come in from the back
- * (depth maxVisible); moving back, the other way round.
- */
-function getSlot(depth: number, maxVisible: number, outside: 'front' | 'back'): number {
-  if (depth >= -1 && depth <= maxVisible) {
-    return depth;
-  }
-  return outside === 'front' ? -1 : maxVisible;
+  const depth = getDistance(activeIndex, index, count, loop);
+  return loop && depth === count - 1 && depth > maxVisible ? -1 : depth;
 }
 
 /** What handles its own keys: a field where the caret or the value moves with the same ones */
@@ -442,7 +432,7 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
 
   const count = items.length;
   const drawnIndex = items.findIndex((item) => item.value === drawnValue);
-  const deeperSteps = loop ? (activeIndex - drawnIndex + count) % count : activeIndex - drawnIndex;
+  const deeperSteps = getDistance(drawnIndex, activeIndex, count, !!loop);
   const steps = loop ? Math.min(deeperSteps, count - deeperSteps) : Math.abs(deeperSteps);
   const isJumping = drawnIndex >= 0 && steps > 1;
 
@@ -490,10 +480,13 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
     const cards: { index: number; relativeIndex: number; style: React.CSSProperties }[] = [];
     const isInWindow = (depth: number) => depth >= -1 && depth <= maxVisible;
     // Which way the stack moves between the two windows, on the shorter side when it loops
-    const forward = isJumping ? otherIndex - centerIndex : centerIndex - otherIndex;
-    const movesDeeper = loop ? (forward + count) % count <= count / 2 : forward > 0;
-    // Before the move a card outside waits where it will come in; after it, where it went out
-    const outside = movesDeeper === isJumping ? 'back' : 'front';
+    const [from, to] = isJumping ? [centerIndex, otherIndex] : [otherIndex, centerIndex];
+    const distance = getDistance(from, to, count, !!loop);
+    const movesDeeper = loop ? distance <= count / 2 : distance > 0;
+    // Moving deeper the cards come in from the back (depth maxVisible) and leave by the front
+    // (depth -1); moving back, the other way round. A card out of the window is drawn where it
+    // will come in before the move, and where it went out after it.
+    const outsideDepth = movesDeeper === isJumping ? maxVisible : -1;
 
     for (let index = 0; index < count; index++) {
       const depth = getCardDepth(index, centerIndex, count, maxVisible, !!loop);
@@ -503,7 +496,7 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
       ) {
         continue;
       }
-      const relativeIndex = getSlot(depth, maxVisible, outside);
+      const relativeIndex = isInWindow(depth) ? depth : outsideDepth;
       cards.push({
         index,
         relativeIndex,
