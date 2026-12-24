@@ -1,4 +1,15 @@
-import { Badge, Card, Group, Image, Paper, Stack, Text, Title } from '@mantine/core';
+import {
+  Badge,
+  Button,
+  Card,
+  Group,
+  Image,
+  Paper,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import React, { useState } from 'react';
 import { DepthSelect, type DepthSelectItem } from './DepthSelect';
 
@@ -212,5 +223,77 @@ export function Gallery() {
         <DepthSelect data={images} loop w={400} h={260} />
       </Paper>
     </Stack>
+  );
+}
+
+/** One DepthSelect.Item per card, a fragment and a list among them (#2) */
+export function ItemChildren() {
+  return (
+    <Paper p="xl" maw={500} mx="auto">
+      <DepthSelect w={400} h={200} withControls={false}>
+        <DepthSelect.Item value="first">
+          <Card withBorder h="100%">
+            First
+          </Card>
+        </DepthSelect.Item>
+        <>
+          <DepthSelect.Item value="second">
+            <Card withBorder h="100%">
+              Second
+            </Card>
+          </DepthSelect.Item>
+        </>
+        {['third', 'fourth'].map((value) => (
+          <DepthSelect.Item key={value} value={value}>
+            <Card withBorder h="100%">
+              {value}
+            </Card>
+          </DepthSelect.Item>
+        ))}
+        <DepthSelect.Controls labelFormatter={(item) => item.value} />
+      </DepthSelect>
+    </Paper>
+  );
+}
+
+/**
+ * Cards with a button and a field: Tab reaches those of the front card only (#46), a click on the
+ * next card only brings it forward (#47), the field keeps its keys (#48), Home and End glide (#49)
+ * and the focus never falls out of the stack (#51).
+ */
+export function InteractiveCards() {
+  const [clicks, setClicks] = useState<string[]>([]);
+  return (
+    <Stack maw={500} mx="auto" pt={120}>
+      <DepthSelect
+        w={400}
+        h={200}
+        data={Array.from({ length: 12 }, (_, i) => ({
+          value: i,
+          view: (
+            <Card withBorder h="100%">
+              <Button onClick={() => setClicks((current) => [...current, `button ${i}`])}>
+                Button {i}
+              </Button>
+              <TextInput mt="sm" aria-label={`Field ${i}`} defaultValue="some text" />
+            </Card>
+          ),
+        }))}
+      />
+      <Text data-clicks>{clicks.join(', ') || 'no clicks'}</Text>
+    </Stack>
+  );
+}
+
+/** The bar has a z-index of 1, below the cards' own: the stack scrolls under it all the same (#50) */
+export function UnderStickyHeader() {
+  return (
+    <div style={{ height: 260, overflow: 'auto' }}>
+      <Paper pos="sticky" top={0} style={{ zIndex: 1 }} bg="blue.1" h={60} data-bar>
+        Sticky bar
+      </Paper>
+      <DepthSelect data={SAMPLE_DATA} w={400} h={200} mt={120} />
+      <div style={{ height: 600 }} />
+    </div>
   );
 }

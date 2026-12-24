@@ -8,10 +8,14 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
-import { useMergedRef, useUncontrolled } from '@mantine/hooks';
-import React, { useCallback, useEffect, useId, useMemo, useRef } from 'react';
+import { useIsomorphicEffect, useMergedRef, useUncontrolled } from '@mantine/hooks';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DepthSelectProvider, type DepthSelectControlsPosition } from './DepthSelect.context';
 import { DepthSelectControls, type DepthSelectControlsProps } from './DepthSelectControls';
+import {
+  DepthSelectItem as DepthSelectItemComponent,
+  getItemsFromChildren,
+} from './DepthSelectItem';
 import classes from './DepthSelect.module.css';
 
 export interface DepthSelectItem {
@@ -42,7 +46,7 @@ export type DepthSelectCssVariables = {
 };
 
 export interface DepthSelectBaseProps {
-  /** Array of items to display in the stack */
+  /** Array of items to display in the stack. When it has any, `DepthSelect.Item` children are ignored */
   data?: DepthSelectItem[];
 
   /** Controlled: currently selected value */
@@ -90,7 +94,7 @@ export interface DepthSelectBaseProps {
   /** Accessible label for the component, @default "Depth select" */
   ariaLabel?: string;
 
-  /** Content rendered inside the component */
+  /** `DepthSelect.Item` elements, one per card, and anything else to render inside the component */
   children?: React.ReactNode;
 }
 
@@ -103,6 +107,7 @@ export type DepthSelectFactory = Factory<{
   stylesNames: DepthSelectStylesNames;
   vars: DepthSelectCssVariables;
   staticComponents: {
+    Item: typeof DepthSelectItemComponent;
     Controls: typeof DepthSelectControls;
   };
 }>;
@@ -161,6 +166,21 @@ function getCardDepth(
   const depth = (index - activeIndex + count) % count;
   return depth === count - 1 && depth > maxVisible ? -1 : depth;
 }
+
+/**
+ * Where to draw a card out of the stack around `activeIndex`: the slot it left by, or the one it
+ * comes in from. Moving deeper the cards leave by the front (depth -1) and come in from the back
+ * (depth maxVisible); moving back, the other way round.
+ */
+function getSlot(depth: number, maxVisible: number, outside: 'front' | 'back'): number {
+  if (depth >= -1 && depth <= maxVisible) {
+    return depth;
+  }
+  return outside === 'front' ? -1 : maxVisible;
+}
+
+/** What handles its own keys: a field where the caret or the value moves with the same ones */
+const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 function getCardStyle(
   relativeIndex: number,
@@ -250,7 +270,10 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
     varsResolver,
   });
 
-  const items: DepthSelectItem[] = useMemo(() => data ?? [], [data]);
+  const items: DepthSelectItem[] = useMemo(
+    () => (data && data.length > 0 ? data : getItemsFromChildren(children)),
+    [data, children]
+  );
   const maxVisible = visibleCards ?? 4;
 
   const [_value, handleChange] = useUncontrolled({
@@ -312,6 +335,16 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
   }, [items, handleChange]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as Element;
+    // The content comes first: a field, a widget that has already used the key (a slider, a menu),
+    // and what a card opens in a portal, whose events React brings here all the same.
+    if (
+      event.defaultPrevented ||
+      !event.currentTarget.contains(target) ||
+      target.closest(EDITABLE)
+    ) {
+      return;
+    }
     switch (event.key) {
       case 'ArrowUp':
         event.preventDefault();
@@ -398,18 +431,79 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
     [goNext, goPrevious]
   );
 
+  // Past the next card (Home, End, a value set from outside) the new front card is usually not in
+  // the DOM: drawn in its place at once, it would have nothing to move from (#49). So the stack is
+  // first drawn as it was, with the incoming cards in the slot they enter from, and moves before
+  // the browser paints. `drawnValue` is the card the stack is drawn around, `leavingValue` the one
+  // whose neighbours are still on their way out.
+  const activeValue = activeItem?.value;
+  const [drawnValue, setDrawnValue] = useState(activeValue);
+  const [leavingValue, setLeavingValue] = useState<string | number | undefined>(undefined);
+
+  const count = items.length;
+  const drawnIndex = items.findIndex((item) => item.value === drawnValue);
+  const deeperSteps = loop ? (activeIndex - drawnIndex + count) % count : activeIndex - drawnIndex;
+  const steps = loop ? Math.min(deeperSteps, count - deeperSteps) : Math.abs(deeperSteps);
+  const isJumping = drawnIndex >= 0 && steps > 1;
+
+  if (drawnValue !== activeValue && !isJumping) {
+    setDrawnValue(activeValue);
+  }
+
+  useIsomorphicEffect(() => {
+    if (!isJumping) {
+      return;
+    }
+    // Reading the layout makes the browser take the starting styles into account
+    void rootRef.current?.offsetHeight;
+    setLeavingValue(drawnValue);
+    setDrawnValue(activeValue);
+  }, [isJumping, activeValue]);
+
+  useEffect(() => {
+    if (leavingValue === undefined) {
+      return undefined;
+    }
+    const timeout = setTimeout(() => setLeavingValue(undefined), transitionDuration ?? 400);
+    return () => clearTimeout(timeout);
+  }, [leavingValue, activeValue, transitionDuration]);
+
+  // The cards behind the front one are inert, so a card that leaves the front with the focus
+  // inside would drop it on the page's body, and the arrow keys with it: the stack takes it.
+  useIsomorphicEffect(() => {
+    const root = rootRef.current;
+    const focused = root?.ownerDocument.activeElement;
+    if (focused && root.contains(focused) && focused.closest('[inert]')) {
+      root.focus({ preventScroll: true });
+    }
+  }, [activeValue]);
+
   // The cards to render, in item order so React never re-inserts a node (a browser drops the
   // running transition of a node it re-inserts). Only the window from depth -1 to maxVisible is
-  // rendered (perf: avoids N DOM nodes for large datasets), and the styles only change with the
-  // active card or the step params.
+  // rendered (perf: avoids N DOM nodes for large datasets), plus, during a jump, the window it
+  // leaves; and the styles only change with the active card or the step params.
+  const leavingIndex = items.findIndex((item) => item.value === leavingValue);
+  const centerIndex = isJumping ? drawnIndex : activeIndex;
+  const otherIndex = isJumping ? activeIndex : leavingIndex;
+
   const renderedCards = useMemo(() => {
-    const count = items.length;
     const cards: { index: number; relativeIndex: number; style: React.CSSProperties }[] = [];
+    const isInWindow = (depth: number) => depth >= -1 && depth <= maxVisible;
+    // Which way the stack moves between the two windows, on the shorter side when it loops
+    const forward = isJumping ? otherIndex - centerIndex : centerIndex - otherIndex;
+    const movesDeeper = loop ? (forward + count) % count <= count / 2 : forward > 0;
+    // Before the move a card outside waits where it will come in; after it, where it went out
+    const outside = movesDeeper === isJumping ? 'back' : 'front';
+
     for (let index = 0; index < count; index++) {
-      const relativeIndex = getCardDepth(index, activeIndex, count, maxVisible, !!loop);
-      if (relativeIndex < -1 || relativeIndex > maxVisible) {
+      const depth = getCardDepth(index, centerIndex, count, maxVisible, !!loop);
+      if (
+        !isInWindow(depth) &&
+        (otherIndex < 0 || !isInWindow(getCardDepth(index, otherIndex, count, maxVisible, !!loop)))
+      ) {
         continue;
       }
+      const relativeIndex = getSlot(depth, maxVisible, outside);
       cards.push({
         index,
         relativeIndex,
@@ -425,14 +519,16 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
     }
     return cards;
   }, [
-    activeIndex,
+    centerIndex,
+    otherIndex,
+    isJumping,
     maxVisible,
     loop,
     scaleStep,
     translateYStep,
     opacityStep,
     blurStep,
-    items.length,
+    count,
   ]);
 
   return (
@@ -465,7 +561,7 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
         <Box {...getStyles('stack')} w={w} h={h}>
           {renderedCards.map(({ index: itemIndex, relativeIndex, style: cardStyle }) => {
             const item = items[itemIndex];
-            const isActive = relativeIndex === 0;
+            const isActive = itemIndex === activeIndex;
 
             return (
               // The cards are intentionally not focusable: this is the `aria-activedescendant`
@@ -476,8 +572,7 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
               <Box
                 key={item.value}
                 id={getOptionId(itemIndex)}
-                {...getStyles('card')}
-                style={cardStyle}
+                {...getStyles('card', { style: cardStyle })}
                 role="option"
                 aria-selected={isActive}
                 aria-hidden={!isActive}
@@ -486,7 +581,12 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
                 data-exited={relativeIndex < 0 || undefined}
                 onClick={relativeIndex === 1 ? goNext : undefined}
               >
-                {item.view}
+                {/* Inert here and not on the card: the next card still takes the click that brings it
+                    forward, and its content neither that click (#47) nor the focus (#46). No box
+                    of its own, so the content is laid out in the card as before. */}
+                <div inert={!isActive} style={{ display: 'contents' }}>
+                  {item.view}
+                </div>
               </Box>
             );
           })}
@@ -500,4 +600,5 @@ export const DepthSelect = factory<DepthSelectFactory>((_props) => {
 
 DepthSelect.classes = classes;
 DepthSelect.displayName = 'DepthSelect';
+DepthSelect.Item = DepthSelectItemComponent;
 DepthSelect.Controls = DepthSelectControls;

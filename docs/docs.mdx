@@ -40,6 +40,17 @@ fill the available height.
 
 <Demo data={demos.configurator} />
 
+## Cards as children
+
+Write each card as a `DepthSelect.Item` instead of listing
+them in `data`. Lists and fragments work, and anything else
+you put among the items is rendered beside the stack:
+
+<Demo data={demos.itemChildren} />
+
+The two ways are alternatives: when `data` has items, the
+`DepthSelect.Item` children are ignored.
+
 ## Video tutorial
 
 <Tutorial
@@ -123,10 +134,15 @@ many cards it holds — and the arrow keys move through them:
 - **Home** — jump to the first card
 - **End** — jump to the last card
 
+A field inside the front card keeps those keys for itself: in an `input`, a `textarea`, a `select` or
+editable text they move the caret or the value, not the stack.
+
 The stack is a `listbox` and each card an `option`, with the front card advertised through
 `aria-activedescendant` so screen readers announce the selection as it changes. The cards are
 deliberately not individual tab stops: otherwise every card behind the front one, including those
-rotated out of view, would become its own stop.
+rotated out of view, would become its own stop. The content of the cards behind is `inert`: Tab reaches
+the buttons and links of the front card only, and a click on the next card, wherever it lands, just
+brings it forward.
 
 ## Use cases
 

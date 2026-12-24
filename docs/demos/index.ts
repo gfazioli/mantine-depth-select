@@ -5,6 +5,7 @@ export { controlled } from './DepthSelect.demo.controlled';
 export { controlsAsChildren } from './DepthSelect.demo.controlsAsChildren';
 export { controlsJustify } from './DepthSelect.demo.controlsJustify';
 export { customControls } from './DepthSelect.demo.customControls';
+export { itemChildren } from './DepthSelect.demo.itemChildren';
 export { loopDemo } from './DepthSelect.demo.loop';
 export { onboarding } from './DepthSelect.demo.onboarding';
 export { pricingPlans } from './DepthSelect.demo.pricingPlans';

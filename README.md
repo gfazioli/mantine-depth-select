@@ -42,7 +42,8 @@ The [Mantine Depth Select](https://gfazioli.github.io/mantine-depth-select/) com
 - 📱 **Touch Support**: Swipe gestures for mobile devices
 - 🔄 **Loop Mode**: Infinite navigation, with the stack wrapping from the last item back to the first
 - 🎮 **Built-in Controls**: Customizable arrow controls with positioning (right/left)
-- 🧩 **Compound Component**: Use `DepthSelect.Controls` as children for full customization
+- 🧩 **Compound Component**: Write the cards as `DepthSelect.Item` children, and place `DepthSelect.Controls` among them for full customization
+- 🧷 **Interactive Cards**: Buttons and fields work in the front card, and stay out of the way in those behind it
 - ♿ **Accessibility**: WAI-ARIA listbox pattern with proper roles and labels
 - 🎨 **Styles API**: Extensive styling customization with `classNames` prop
 - 📦 **TypeScript**: Full type safety out of the box

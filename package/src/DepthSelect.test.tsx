@@ -1,7 +1,10 @@
 import { render } from '@mantine-tests/core';
-import { fireEvent } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { DepthSelect, DepthSelectItem } from './DepthSelect';
+import { createPortal } from 'react-dom';
+import { DepthSelect, DepthSelectItem, type DepthSelectProps } from './DepthSelect';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const TEST_DATA: DepthSelectItem[] = [
   { value: 'item-1', view: <div>Item 1</div> },
@@ -474,5 +477,265 @@ describe('DepthSelect', () => {
     );
     expect(container.querySelector('[data-testid="custom-up"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="custom-down"]')).toBeTruthy();
+  });
+
+  // Children API (#2)
+
+  describe('DepthSelect.Item', () => {
+    const labels = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('[role="option"]')).map((card) => card.textContent);
+
+    it('builds the stack from its children, fragments and lists included', () => {
+      const onChange = jest.fn();
+      const { container } = render(
+        <DepthSelect onChange={onChange} w={300} h={200}>
+          <DepthSelect.Item value="a">A</DepthSelect.Item>
+          <>
+            <DepthSelect.Item value="b">B</DepthSelect.Item>
+          </>
+          {['c', 'd'].map((value) => (
+            <DepthSelect.Item key={value} value={value}>
+              {value}
+            </DepthSelect.Item>
+          ))}
+          {null}
+        </DepthSelect>
+      );
+      expect(labels(container)).toEqual(['A', 'B', 'c', 'd']);
+      fireEvent.keyDown(container.querySelector('[role="listbox"]')!, { key: 'ArrowUp' });
+      expect(onChange).toHaveBeenCalledWith('b');
+    });
+
+    it('is ignored when data has items, and used when data is empty', () => {
+      const children = <DepthSelect.Item value="child">Child</DepthSelect.Item>;
+      const withData = render(<DepthSelect data={TEST_DATA.slice(0, 1)}>{children}</DepthSelect>);
+      expect(labels(withData.container)).toEqual(['Item 1']);
+      const withoutData = render(<DepthSelect data={[]}>{children}</DepthSelect>);
+      expect(labels(withoutData.container)).toEqual(['Child']);
+    });
+
+    it('leaves the other children where they are', () => {
+      const { container } = render(
+        <DepthSelect withControls={false}>
+          <DepthSelect.Item value="a">A</DepthSelect.Item>
+          <DepthSelect.Controls labelFormatter={(item) => `Label ${item.value}`} />
+        </DepthSelect>
+      );
+      expect(container.querySelector('.mantine-DepthSelect-controlLabel')).toHaveTextContent(
+        'Label a'
+      );
+    });
+
+    it('follows its children as they change', () => {
+      let setValues: (values: string[]) => void;
+      function Host() {
+        const [values, set] = React.useState(['a', 'b']);
+        setValues = set;
+        return (
+          <DepthSelect defaultValue="b">
+            {values.map((value) => (
+              <DepthSelect.Item key={value} value={value}>
+                {value}
+              </DepthSelect.Item>
+            ))}
+          </DepthSelect>
+        );
+      }
+      const { container } = render(<Host />);
+      act(() => setValues(['b', 'c', 'd']));
+      expect(labels(container)).toEqual(['b', 'c', 'd']);
+      expect(container.querySelector('[data-active]')).toHaveTextContent('b');
+    });
+  });
+
+  // Interactive content
+
+  describe('interactive cards', () => {
+    const FIELDS: DepthSelectItem[] = Array.from({ length: 12 }, (_, i) => ({
+      value: i,
+      view: (
+        <div>
+          <button type="button">Button {i}</button>
+          <input aria-label={`Input ${i}`} />
+          <textarea aria-label={`Textarea ${i}`} />
+          <select aria-label={`Select ${i}`} />
+          <div contentEditable suppressContentEditableWarning data-editable>
+            <span>Text</span>
+          </div>
+          <div contentEditable={false} data-readonly />
+        </div>
+      ),
+    }));
+
+    const setup = (props?: DepthSelectProps) => {
+      const onChange = jest.fn();
+      const { container } = render(<DepthSelect data={FIELDS} onChange={onChange} {...props} />);
+      const root = container.querySelector('[role="listbox"]') as HTMLElement;
+      const front = () => container.querySelector('[data-active]') as HTMLElement;
+      const cards = () => Array.from(container.querySelectorAll('[role="option"]'));
+      const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+      return { container, root, front, cards, press, onChange };
+    };
+
+    it('makes the content of every card but the front one inert (#46)', () => {
+      const { cards, front } = setup();
+      for (const card of cards()) {
+        expect(card.querySelector('button')!.closest('[inert]') === null).toBe(card === front());
+      }
+      // and never the card, which takes the click that brings it forward
+      expect(cards().some((card) => card.hasAttribute('inert'))).toBe(false);
+    });
+
+    it('leaves the keys to a field, and takes them from anything else (#48)', () => {
+      const { front, press, onChange } = setup();
+      for (const selector of ['input', 'textarea', 'select', '[data-editable] span']) {
+        for (const key of ['End', 'Home', 'ArrowUp', 'ArrowDown']) {
+          const target = front().querySelector(selector)!;
+          expect(fireEvent.keyDown(target, { key })).toBe(true);
+        }
+      }
+      expect(onChange).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(front().querySelector('[data-readonly]')!, { key: 'ArrowUp' });
+      expect(onChange).toHaveBeenLastCalledWith(1);
+      front().querySelector('button')!.focus();
+      press('ArrowUp');
+      expect(onChange).toHaveBeenLastCalledWith(2);
+    });
+
+    it('leaves alone a key its content has used, and one pressed in a portal', () => {
+      const onChange = jest.fn();
+      const { getByText } = render(
+        <DepthSelect onChange={onChange}>
+          <DepthSelect.Item value="a">
+            <button type="button" onKeyDown={(event) => event.preventDefault()}>
+              Slider
+            </button>
+            {createPortal(<button type="button">Menu item</button>, document.body)}
+          </DepthSelect.Item>
+          <DepthSelect.Item value="b">B</DepthSelect.Item>
+        </DepthSelect>
+      );
+      fireEvent.keyDown(getByText('Slider'), { key: 'ArrowUp' });
+      fireEvent.keyDown(getByText('Menu item'), { key: 'ArrowUp' });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('takes the focus when the card that has it leaves the front', () => {
+      const { root, front, press } = setup();
+      for (const key of ['ArrowUp', 'End']) {
+        front().querySelector('button')!.focus();
+        press(key);
+        expect(document.activeElement).toBe(root);
+      }
+    });
+
+    it('keeps the focus on the control pressed until either end (#51)', () => {
+      const { container, front, onChange } = setup();
+      for (const [name, last] of [
+        ['Navigate deeper into the stack', 11],
+        ['Navigate back toward the front', 0],
+      ] as const) {
+        const control = container.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!;
+        control.focus();
+        for (let i = 0; i < 12; i++) {
+          fireEvent.click(control);
+        }
+        expect(front()).toHaveTextContent(`Button ${last}`);
+        expect(document.activeElement).toBe(control);
+        expect(control).toHaveAttribute('aria-disabled', 'true');
+        expect(control).not.toBeDisabled();
+      }
+      expect(onChange).toHaveBeenCalledTimes(22);
+    });
+  });
+
+  // Jumps past the next card (#49)
+
+  describe('jumps', () => {
+    const MANY: DepthSelectItem[] = Array.from({ length: 30 }, (_, i) => ({ value: i, view: i }));
+    // Every style the front card has had since it was mounted, in order: the first is where it
+    // starts from. jsdom runs no transition, so what can be checked is that there is a start.
+    const recordStyles = (container: HTMLElement) => {
+      const seen = new Map<Element, string[]>();
+      const read = () =>
+        container.querySelectorAll<HTMLElement>('[role="option"]').forEach((card) => {
+          const styles = seen.get(card) ?? [];
+          if (styles.at(-1) !== card.style.transform) {
+            seen.set(card, [...styles, card.style.transform]);
+          }
+        });
+      // The component reads the layout between the two styles: a hook on that very moment
+      const layout = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get');
+      layout.mockImplementation(() => {
+        read();
+        return 0;
+      });
+      return (card: Element) => {
+        read();
+        layout.mockRestore();
+        return seen.get(card);
+      };
+    };
+    const BACK = 'scale(0.6) translateY(-120px)';
+    const FRONT = 'scale(1) translateY(0px)';
+    const EXIT = 'scale(1.2) translateY(60px)';
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it.each([
+      ['End', undefined, 0, 29, BACK],
+      ['Home', undefined, 29, 0, EXIT],
+      ['Home', 4, 20, 0, EXIT],
+      // Looping, the shorter way round: from 20 of 30 the first card is ten steps deeper
+      ['Home', true, 20, 0, BACK],
+    ])('%s moves the new front card from the slot it enters by', (key, loop, from, to, start) => {
+      const { container } = render(
+        <DepthSelect data={MANY} defaultValue={from} loop={loop === true} />
+      );
+      const stylesOf = recordStyles(container);
+      fireEvent.keyDown(container.querySelector('[role="listbox"]')!, { key });
+      const front = container.querySelector('[data-active]')!;
+      expect(front).toHaveTextContent(String(to));
+      expect(stylesOf(front)).toEqual([start, FRONT]);
+    });
+
+    it('keeps the cards on their way out for the transition only', () => {
+      const { container } = render(<DepthSelect data={MANY} transitionDuration={300} />);
+      const count = () => container.querySelectorAll('[role="option"]').length;
+      expect(count()).toBe(5);
+      fireEvent.keyDown(container.querySelector('[role="listbox"]')!, { key: 'End' });
+      expect(count()).toBe(7);
+      // Those left behind have gone out by the front, as they do one step at a time
+      expect(container.querySelectorAll('[data-exited]')).toHaveLength(6);
+      act(() => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(count()).toBe(2);
+    });
+
+    it('moves the same way when value is set from outside, and not when the data changes', () => {
+      let setProps: (props: DepthSelectProps) => void;
+      function Host() {
+        const [props, set] = React.useState<DepthSelectProps>({ data: MANY, value: 0 });
+        setProps = set;
+        return <DepthSelect {...props} />;
+      }
+      const { container } = render(<Host />);
+      const jump = recordStyles(container);
+      act(() => setProps({ data: MANY, value: 15 }));
+      expect(jump(container.querySelector('[data-active]')!)).toEqual([BACK, FRONT]);
+
+      // Another list: its cards have no place to come from
+      const replace = recordStyles(container);
+      act(() => setProps({ data: [{ value: 'x', view: 'X' }], value: 'x' }));
+      expect(replace(container.querySelector('[data-active]')!)).toEqual([FRONT]);
+    });
+  });
+
+  it('gives the cards a stacking context of their own (#50)', () => {
+    const css = readFileSync(join(__dirname, 'DepthSelect.module.css'), 'utf-8');
+    expect(css).toMatch(/^\.root \{[^}]*isolation:\s*isolate/m);
   });
 });
