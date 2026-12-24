@@ -44,7 +44,9 @@ fill the available height.
 
 Write each card as a `DepthSelect.Item` instead of listing
 them in `data`. Lists and fragments work, and anything else
-you put among the items is rendered beside the stack:
+you put among the items is rendered beside the stack. A
+component of your own goes inside a `DepthSelect.Item`: one
+that returns it is not seen as a card.
 
 <Demo data={demos.itemChildren} />
 

@@ -603,6 +603,20 @@ describe('DepthSelect', () => {
       expect(onChange).toHaveBeenLastCalledWith(2);
     });
 
+    it('takes the keys from a checkbox, which has no use for them', () => {
+      const onChange = jest.fn();
+      const { container } = render(
+        <DepthSelect onChange={onChange}>
+          <DepthSelect.Item value="a">
+            <input type="checkbox" />
+          </DepthSelect.Item>
+          <DepthSelect.Item value="b">B</DepthSelect.Item>
+        </DepthSelect>
+      );
+      fireEvent.keyDown(container.querySelector('input')!, { key: 'ArrowUp' });
+      expect(onChange).toHaveBeenCalledWith('b');
+    });
+
     it('leaves alone a key its content has used, and one pressed in a portal', () => {
       const onChange = jest.fn();
       const { getByText } = render(
@@ -647,6 +661,20 @@ describe('DepthSelect', () => {
         expect(control).not.toBeDisabled();
       }
       expect(onChange).toHaveBeenCalledTimes(22);
+    });
+
+    it('does nothing when a control of a loop of one card is pressed', () => {
+      const onChange = jest.fn();
+      const { container } = render(
+        <DepthSelect loop data={[{ value: 'only', view: 'Only' }]} onChange={onChange} />
+      );
+      const controls = container.querySelectorAll('[aria-label^="Navigate"]');
+      expect(controls).toHaveLength(2);
+      controls.forEach((control) => {
+        expect(control).toHaveAttribute('aria-disabled', 'true');
+        fireEvent.click(control);
+      });
+      expect(onChange).not.toHaveBeenCalled();
     });
   });
 
