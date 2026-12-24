@@ -48,6 +48,13 @@ Every component follows Mantine's Styles API pattern. Use the DepthSelect compon
 5. **Component body** — Use `polymorphicFactory()` with `useProps()` and `useStyles()` hooks. Render via Mantine's `Box` with `getStyles('partName')` and `mod` for data attributes.
 6. **Attach classes** — Set `Component.classes = classes` and `Component.displayName`.
 
+### How the stack works, and why
+- `DepthSelect.Item` renders nothing: the parent reads its props (`getItemsFromChildren`, fragments included). `data` wins when it has items. The component is not exported by name, because `DepthSelectItem` is already the type of a `data` entry.
+- The content of every card but the front one sits in an `inert` wrapper with `display: contents`. Never `inert` on the card: a click would go through it, and the next card has to take the one that brings it forward.
+- `aria-disabled` on the controls, never `disabled`: a focused button that turns disabled drops the focus on the page's body. For the same reason the root takes the focus when the card that has it leaves the front.
+- Past the next card (Home, End, a value set from outside) the stack is drawn twice before the paint: around the old card with the incoming ones in the slot they enter by, then around the new one. The cards left behind stay mounted for `transitionDuration`. One step at a time none of this runs.
+- Probing the focus in a browser: a Tab past the last control leaves the page, and in Firefox a key pressed after that reaches the button and clicks nothing. Not a defect of the component.
+
 ### Exports pattern (`package/src/index.ts`)
 Export the component and its public types (base props, CSS variables type, factory type). Do not export internal types.
 

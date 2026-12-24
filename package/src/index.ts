@@ -9,5 +9,6 @@ export type {
   DepthSelectProps,
   DepthSelectStylesNames,
 } from './DepthSelect';
+export type { DepthSelectItemProps } from './DepthSelectItem';
 export type { DepthSelectControlsPosition } from './DepthSelect.context';
 export type { DepthSelectControlsFactory, DepthSelectControlsProps } from './DepthSelectControls';

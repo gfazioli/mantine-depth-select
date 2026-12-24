@@ -82,10 +82,12 @@ export const DepthSelectControls = factory<DepthSelectControlsFactory>((_props) 
 
   return (
     <Box {...ctx.getStyles('controls', { style: controlsVars })} {...others}>
+      {/* aria-disabled, not disabled: at the end of the stack a button pressed from the keyboard has
+          the focus, and disabled would drop it on the page's body. The click then does nothing. */}
       <UnstyledButton
         {...ctx.getStyles('controlUp')}
         onClick={ctx.goNext}
-        disabled={!ctx.canGoNext}
+        aria-disabled={!ctx.canGoNext || undefined}
         data-disabled={!ctx.canGoNext || undefined}
         aria-label="Navigate deeper into the stack"
       >
@@ -97,7 +99,7 @@ export const DepthSelectControls = factory<DepthSelectControlsFactory>((_props) 
       <UnstyledButton
         {...ctx.getStyles('controlDown')}
         onClick={ctx.goPrevious}
-        disabled={!ctx.canGoPrevious}
+        aria-disabled={!ctx.canGoPrevious || undefined}
         data-disabled={!ctx.canGoPrevious || undefined}
         aria-label="Navigate back toward the front"
       >

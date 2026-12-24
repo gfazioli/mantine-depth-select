@@ -7,6 +7,7 @@ const getComponentPath = (componentPath: string) =>
 generateDeclarations({
   componentsPaths: [
     getComponentPath('DepthSelect.tsx'),
+    getComponentPath('DepthSelectItem.tsx'),
     getComponentPath('DepthSelectControls.tsx'),
   ],
   tsConfigPath: path.join(process.cwd(), 'tsconfig.json'),

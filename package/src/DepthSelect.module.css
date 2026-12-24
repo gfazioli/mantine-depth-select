@@ -1,5 +1,8 @@
 .root {
   position: relative;
+  /* The cards' z-index orders them among themselves only: without a stacking context of its own
+     the stack covered a sticky header with a lower one */
+  isolation: isolate;
   display: flex;
   align-items: stretch;
   outline: none;
