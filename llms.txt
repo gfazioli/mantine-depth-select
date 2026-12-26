@@ -1,0 +1,755 @@
+# @gfazioli/mantine-depth-select
+
+> A 3D stack select component inspired by macOS Time Machine for React applications built with Mantine. Navigate through stacked cards with perspective transforms and smooth transitions.
+
+- Version: 2.2.0
+- Install: `npm install @gfazioli/mantine-depth-select`
+- Import: `import { DepthSelect } from '@gfazioli/mantine-depth-select';`
+- Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-depth-select/styles.css';`
+- Requires: @mantine/core >=9.0.0, @mantine/hooks >=9.0.0, react ^18.x || ^19.x, react-dom ^18.x || ^19.x
+- Documentation: https://gfazioli.github.io/mantine-depth-select/
+- Source: https://github.com/gfazioli/mantine-depth-select
+
+## Installation
+
+```bash
+npm install @gfazioli/mantine-depth-select
+```
+
+After installation import package styles at the root of your
+application:
+
+```tsx
+import '@gfazioli/mantine-depth-select/styles.css';
+```
+
+You can import styles within a layer
+`@layer mantine-depth-select` by importing
+`@gfazioli/mantine-depth-select/styles.layer.css` file.
+
+```tsx
+import '@gfazioli/mantine-depth-select/styles.layer.css';
+```
+
+## Usage
+
+A 3D stack select component inspired by macOS Time Machine.
+Navigate through stacked cards with perspective transforms
+and smooth transitions. Use keyboard arrows, click the
+second card, mouse wheel, touch swipe, or use the
+built-in controls to navigate.
+
+The `controlsPosition` prop controls where the navigation
+arrows are placed: `right` (default) or `left`.
+Set `withControls={false}` to hide the built-in
+controls and use your own.
+
+You must set `w` and `h` props to define the area
+where cards live. Cards should use `h="100%"` to
+fill the available height.
+
+```tsx
+import { Card, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  { value: 'snap-1', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 1</Title><Text size="sm" c="dimmed">Today</Text></Card> },
+  { value: 'snap-2', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 2</Title><Text size="sm" c="dimmed">Yesterday</Text></Card> },
+  { value: 'snap-3', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 3</Title><Text size="sm" c="dimmed">2 days ago</Text></Card> },
+  { value: 'snap-4', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 4</Title><Text size="sm" c="dimmed">3 days ago</Text></Card> },
+  { value: 'snap-5', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 5</Title><Text size="sm" c="dimmed">Last week</Text></Card> },
+];
+
+function Demo() {
+  return (
+    <DepthSelect data={data} w={400} h={150} />
+  );
+}
+```
+
+## Cards as children
+
+Write each card as a `DepthSelect.Item` instead of listing
+them in `data`. Lists and fragments work, and anything else
+you put among the items is rendered beside the stack. A
+component of your own goes inside a `DepthSelect.Item`: one
+that returns it is not seen as a card.
+
+```tsx
+import { DepthSelect } from '@gfazioli/mantine-depth-select';
+import { Badge, Card, Text, Title } from '@mantine/core';
+
+function Demo() {
+  return (
+    <DepthSelect w={400} h={180}>
+      <DepthSelect.Item value="mercury">
+        <Card withBorder shadow="sm" h="100%">
+          <Badge color="gray">88 days</Badge>
+          <Title order={4} mt="xs">
+            Mercury
+          </Title>
+          <Text c="dimmed">The smallest planet, and the closest to the Sun.</Text>
+        </Card>
+      </DepthSelect.Item>
+      <DepthSelect.Item value="venus">
+        <Card withBorder shadow="sm" h="100%">
+          <Badge color="orange">225 days</Badge>
+          <Title order={4} mt="xs">
+            Venus
+          </Title>
+          <Text c="dimmed">The hottest one, under a sky of thick clouds.</Text>
+        </Card>
+      </DepthSelect.Item>
+      <DepthSelect.Item value="earth">
+        <Card withBorder shadow="sm" h="100%">
+          <Badge color="blue">365 days</Badge>
+          <Title order={4} mt="xs">
+            Earth
+          </Title>
+          <Text c="dimmed">The one you are reading this on.</Text>
+        </Card>
+      </DepthSelect.Item>
+      <DepthSelect.Item value="mars">
+        <Card withBorder shadow="sm" h="100%">
+          <Badge color="red">687 days</Badge>
+          <Title order={4} mt="xs">
+            Mars
+          </Title>
+          <Text c="dimmed">Home of the tallest volcano we know.</Text>
+        </Card>
+      </DepthSelect.Item>
+    </DepthSelect>
+  );
+}
+```
+
+The two ways are alternatives: when `data` has items, the
+`DepthSelect.Item` children are ignored.
+
+## Video tutorial
+
+[Add a 3D card stack to your page](https://www.youtube.com/watch?v=TXlCExSsim8): Install Depth Select, give it a list of cards, tie the choice to your page with value and onChange, move through it with the pointer, the wheel and the keyboard, spread the cards behind with scaleStep and translateYStep, take their blur off with blurStep, and let the stack start over with loop.
+
+## Controlled
+
+Use `value` and `onChange` for controlled mode.
+Navigation also works via keyboard (ArrowUp/Down,
+Home/End), mouse wheel, and touch swipe:
+
+```tsx
+import { useState } from 'react';
+import { Button, Card, Group, Stack, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  { value: 'snap-1', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 1</Title><Text size="sm" c="dimmed">Today</Text></Card> },
+  { value: 'snap-2', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 2</Title><Text size="sm" c="dimmed">Yesterday</Text></Card> },
+  { value: 'snap-3', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 3</Title><Text size="sm" c="dimmed">2 days ago</Text></Card> },
+  { value: 'snap-4', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 4</Title><Text size="sm" c="dimmed">3 days ago</Text></Card> },
+  { value: 'snap-5', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 5</Title><Text size="sm" c="dimmed">Last week</Text></Card> },
+];
+
+function Demo() {
+  const [value, setValue] = useState<string | number>('snap-2');
+
+  return (
+    <Stack pt={80}>
+      <DepthSelect data={data} value={value} onChange={setValue} withControls={false} w={400} h={200} />
+      <Group justify="center">
+        {data.map((item) => (
+          <Button key={item.value} onClick={() => setValue(item.value)} variant="light" size="xs">
+            {String(item.value)}
+          </Button>
+        ))}
+      </Group>
+    </Stack>
+  );
+}
+```
+
+## Scroll navigation
+
+By default, you can navigate the stack using the mouse
+wheel or trackpad gestures. The page scroll is
+automatically blocked while interacting with the
+component. Set `withScrollNavigation={false}` to
+disable this behavior.
+
+## Loop
+
+Set `loop` to enable infinite navigation. When you
+reach the last item, the next navigation wraps back
+to the first item and vice versa, and the stack wraps
+too: behind the last items you see the first ones
+again, so it never runs out of cards:
+
+```tsx
+import { Card, Stack, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  { value: 'slide-1', view: <Card shadow="sm" p="lg" h="100%" bg="red.7"><Title order={4} c="white">Slide 1</Title><Text size="sm" c="gray.3">First item — loops back from the last</Text></Card> },
+  { value: 'slide-2', view: <Card shadow="sm" p="lg" h="100%" bg="violet.7"><Title order={4} c="white">Slide 2</Title><Text size="sm" c="gray.3">Middle item</Text></Card> },
+  { value: 'slide-3', view: <Card shadow="sm" p="lg" h="100%" bg="blue.7"><Title order={4} c="white">Slide 3</Title><Text size="sm" c="gray.3">Last item — loops forward to the first</Text></Card> },
+];
+
+function Demo() {
+  return (
+    <Stack pt={60} pb={60}>
+      <DepthSelect
+        data={data}
+        loop
+        controlsProps={{ labelFormatter: (item) => String(item.value) }}
+        w={400}
+        h={120}
+      />
+    </Stack>
+  );
+}
+```
+
+## Controls alignment
+
+Use `controlsProps` to customize the built-in
+controls. The `justify` prop aligns them vertically:
+`start` (top), `center` (default), or `end` (bottom).
+You can also set `w` for a fixed width to prevent
+layout shifts when labels change:
+
+```tsx
+import { useState } from 'react';
+import { Card, SegmentedControl, Stack, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  { value: 'snap-1', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 1</Title></Card> },
+  { value: 'snap-2', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 2</Title></Card> },
+  { value: 'snap-3', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 3</Title></Card> },
+];
+
+function Demo() {
+  const [justify, setJustify] = useState<'start' | 'center' | 'end'>('center');
+
+  return (
+    <Stack align="center" gap="md" pt={60} pb={60}>
+      <DepthSelect
+        data={data}
+        w={350}
+        h={200}
+        controlsProps={{
+          justify,
+          w: 80,
+          labelFormatter: (item) => String(item.value),
+        }}
+      />
+      <SegmentedControl
+        value={justify}
+        onChange={(val) => setJustify(val as 'start' | 'center' | 'end')}
+        data={[
+          { value: 'start', label: 'Start' },
+          { value: 'center', label: 'Center' },
+          { value: 'end', label: 'End' },
+        ]}
+        size="xs"
+      />
+    </Stack>
+  );
+}
+```
+
+## Custom controls
+
+Set `withControls={false}` to hide the built-in
+navigation and use your own controls. Use `value`
+and `onChange` to manage navigation externally:
+
+```tsx
+import { useState } from 'react';
+import { ActionIcon, Card, Group, Stack, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  { value: 'snap-1', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 1</Title><Text size="sm" c="dimmed">Today</Text></Card> },
+  { value: 'snap-2', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 2</Title><Text size="sm" c="dimmed">Yesterday</Text></Card> },
+  { value: 'snap-3', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 3</Title><Text size="sm" c="dimmed">2 days ago</Text></Card> },
+];
+
+function Demo() {
+  const [value, setValue] = useState<string | number>('snap-2');
+  const currentIndex = data.findIndex((item) => item.value === value);
+
+  const goNext = () => {
+    if (currentIndex < data.length - 1) {
+      setValue(data[currentIndex + 1].value);
+    }
+  };
+
+  const goPrevious = () => {
+    if (currentIndex > 0) {
+      setValue(data[currentIndex - 1].value);
+    }
+  };
+
+  return (
+    <Stack align="center">
+      <DepthSelect
+        data={data}
+        value={value}
+        onChange={setValue}
+        withControls={false}
+        w={400}
+        h={80}
+      />
+      <Group>
+        <ActionIcon variant="default" onClick={goPrevious} disabled={currentIndex <= 0}>
+          ←
+        </ActionIcon>
+        <Text size="sm" fw={500}>
+          {String(value)} ({currentIndex + 1}/{data.length})
+        </Text>
+        <ActionIcon variant="default" onClick={goNext} disabled={currentIndex >= data.length - 1}>
+          →
+        </ActionIcon>
+      </Group>
+    </Stack>
+  );
+}
+```
+
+## Controls as children
+
+You can also use `DepthSelect.Controls` as a child
+component with `withControls={false}`. This gives you
+access to props like `labelFormatter` directly on
+the controls:
+
+```tsx
+import { Card, Stack, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  { value: 'snap-1', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 1</Title><Text size="sm" c="dimmed">Today</Text></Card> },
+  { value: 'snap-2', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 2</Title><Text size="sm" c="dimmed">Yesterday</Text></Card> },
+  { value: 'snap-3', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 3</Title><Text size="sm" c="dimmed">2 days ago</Text></Card> },
+  { value: 'snap-4', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 4</Title><Text size="sm" c="dimmed">3 days ago</Text></Card> },
+];
+
+function Demo() {
+  return (
+    <Stack pt={60}>
+      <DepthSelect data={data} defaultValue="snap-2" withControls={false} w={400} h={150}>
+        <DepthSelect.Controls labelFormatter={(item) => String(item.value)} />
+      </DepthSelect>
+    </Stack>
+  );
+}
+```
+
+## Rich cards
+
+You can use any React content inside items. Here is
+an example with decorated cards featuring images,
+badges and buttons:
+
+```tsx
+import { useState } from 'react';
+import { Badge, Button, Card, Group, Image, Stack, Text } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  {
+    value: 'norway',
+    view: (
+      <Card shadow="sm" padding="lg" radius="md" withBorder h="100%">
+        <Card.Section>
+          <Image src="..." height={160} alt="Norway" />
+        </Card.Section>
+        <Group justify="space-between" mt="md" mb="xs">
+          <Text fw={500}>Norway Fjord Adventures</Text>
+          <Badge color="pink">On Sale</Badge>
+        </Group>
+        <Text size="sm" c="dimmed">Explore magical fjord landscapes...</Text>
+        <Button color="blue" fullWidth mt="md" radius="md">Book classic tour now</Button>
+      </Card>
+    ),
+  },
+  // ... more items
+];
+
+function Demo() {
+  const [value, setValue] = useState<string | number>('hawaii');
+
+  return (
+    <Stack pt={80} pb={80}>
+      <DepthSelect
+        data={data}
+        value={value}
+        onChange={setValue}
+        controlsProps={{ w: 80, labelFormatter: (item) => String(item.value) }}
+        translateYStep={50}
+        w={400}
+        h={340}
+      />
+    </Stack>
+  );
+}
+```
+
+## Keyboard navigation
+
+The stack is operable from the keyboard. Focus lands on the stack itself — one tab stop, however
+many cards it holds — and the arrow keys move through them:
+
+- **Arrow Up** — next card, i.e. deeper into the stack
+- **Arrow Down** — previous card, back towards the front
+- **Home** — jump to the first card
+- **End** — jump to the last card
+
+A field inside the front card keeps those keys for itself: in an `input`, a `textarea`, a `select` or
+editable text they move the caret or the value, not the stack.
+
+The stack is a `listbox` and each card an `option`, with the front card advertised through
+`aria-activedescendant` so screen readers announce the selection as it changes. The cards are
+deliberately not individual tab stops: otherwise every card behind the front one, including those
+rotated out of view, would become its own stop. The content of the cards behind is `inert`: Tab reaches
+the buttons and links of the front card only, and a click on the next card, wherever it lands, just
+brings it forward.
+
+## Use cases
+
+### Pricing plan selector
+
+The depth stack creates a natural visual hierarchy,
+making the front card feel "recommended." Navigate
+between plans to compare features:
+
+```tsx
+import { Badge, Button, Card, Group, List, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const plans: DepthSelectItem[] = [
+  {
+    value: 'free',
+    view: (
+      <Card shadow="sm" padding="lg" radius="md" withBorder h="100%">
+        <Group justify="space-between" mb="xs">
+          <Title order={3}>Free</Title>
+          <Badge variant="light">Current</Badge>
+        </Group>
+        <Title order={2} mb="md">$0<Text span size="sm" c="dimmed">/month</Text></Title>
+        <List size="sm" spacing="xs" mb="md">
+          <List.Item>1 project</List.Item>
+          <List.Item>100 MB storage</List.Item>
+          <List.Item>Community support</List.Item>
+        </List>
+        <Button variant="default" fullWidth radius="md">Current plan</Button>
+      </Card>
+    ),
+  },
+  {
+    value: 'pro',
+    view: (
+      <Card shadow="sm" padding="lg" radius="md" withBorder h="100%">
+        <Group justify="space-between" mb="xs">
+          <Title order={3}>Pro</Title>
+          <Badge color="blue">Popular</Badge>
+        </Group>
+        <Title order={2} mb="md">$19<Text span size="sm" c="dimmed">/month</Text></Title>
+        <List size="sm" spacing="xs" mb="md">
+          <List.Item>Unlimited projects</List.Item>
+          <List.Item>10 GB storage</List.Item>
+          <List.Item>Priority support</List.Item>
+          <List.Item>Custom domain</List.Item>
+        </List>
+        <Button color="blue" fullWidth radius="md">Upgrade to Pro</Button>
+      </Card>
+    ),
+  },
+  // ... Enterprise plan
+];
+
+function Demo() {
+  return (
+    <DepthSelect
+      data={plans}
+      defaultValue="pro"
+      controlsProps={{ w: 100, labelFormatter: (item) => String(item.value) }}
+      w={350}
+      h={380}
+    />
+  );
+}
+```
+
+### Document version history
+
+Browse through document versions with author info
+and change summaries. The depth effect naturally
+communicates "older = further back":
+
+```tsx
+import { Avatar, Badge, Card, Code, Group, Text } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const versions: DepthSelectItem[] = [
+  {
+    value: 'v3',
+    view: (
+      <Card shadow="sm" p="lg" withBorder h="100%">
+        <Group justify="space-between" mb="xs">
+          <Group gap="sm">
+            <Avatar color="blue" radius="xl" size="sm">JD</Avatar>
+            <Text size="sm" fw={500}>John Doe</Text>
+          </Group>
+          <Badge color="green" size="sm">Latest</Badge>
+        </Group>
+        <Text size="xs" c="dimmed" mb="xs">2 hours ago</Text>
+        <Code block>+ Added error handling for API calls</Code>
+      </Card>
+    ),
+  },
+  // ... more versions
+];
+
+function Demo() {
+  return (
+    <DepthSelect
+      data={versions}
+      controlsProps={{ labelFormatter: (item) => String(item.value) }}
+      w={400}
+      h={180}
+    />
+  );
+}
+```
+
+### Onboarding wizard
+
+A step-by-step onboarding flow where completed
+steps move behind the current one. More engaging
+than a traditional linear stepper:
+
+```tsx
+import { useState } from 'react';
+import { Button, Card, Group, Stack, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const steps: DepthSelectItem[] = [
+  { value: 'welcome', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={3} mb="xs">Welcome!</Title><Text size="sm" c="dimmed">Let us show you around...</Text></Card> },
+  { value: 'profile', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={3} mb="xs">Set up your profile</Title><Text size="sm" c="dimmed">Add a photo and bio...</Text></Card> },
+  { value: 'project', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={3} mb="xs">Create your first project</Title><Text size="sm" c="dimmed">Projects organize your work...</Text></Card> },
+  { value: 'done', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={3} mb="xs">You are all set!</Title><Text size="sm" c="dimmed">Explore the dashboard...</Text></Card> },
+];
+
+function Demo() {
+  const [value, setValue] = useState<string | number>('welcome');
+  const currentIndex = steps.findIndex((s) => s.value === value);
+  const isLast = currentIndex === steps.length - 1;
+
+  return (
+    <Stack align="center">
+      <DepthSelect
+        data={steps}
+        value={value}
+        onChange={setValue}
+        withControls={false}
+        w={400}
+        h={140}
+      />
+      <Group>
+        <Button
+          variant="default"
+          size="xs"
+          onClick={() => setValue(steps[currentIndex - 1].value)}
+          disabled={currentIndex <= 0}
+        >
+          Back
+        </Button>
+        <Text size="xs" c="dimmed">
+          Step {currentIndex + 1} of {steps.length}
+        </Text>
+        <Button
+          size="xs"
+          onClick={() => !isLast && setValue(steps[currentIndex + 1].value)}
+          disabled={isLast}
+        >
+          {isLast ? 'Done' : 'Continue'}
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+```
+
+### Emoji stack
+
+Items don't need to be cards — any React content
+works. This example uses emoji with varying widths
+to test how different-sized content behaves:
+
+```tsx
+import { Center, Text } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  { value: '1', view: <Center h="100%"><Text fz={64}>🎉</Text></Center> },
+  { value: '2', view: <Center h="100%"><Text fz={64}>🎉🎈</Text></Center> },
+  { value: '3', view: <Center h="100%"><Text fz={64}>🎉🎈🎁</Text></Center> },
+  { value: '4', view: <Center h="100%"><Text fz={64}>🎉🎈🎁🎊</Text></Center> },
+];
+
+function Demo() {
+  return (
+    <DepthSelect
+      data={data}
+      defaultValue="2"
+      loop
+      controlsProps={{ labelFormatter: (item) => `${item.value} emoji` }}
+      w={350}
+      h={120}
+    />
+  );
+}
+```
+
+### Image gallery
+
+Browse through a collection of images with the depth
+stack. Enable `loop` for infinite scrolling. Each card
+uses Mantine's `Image` component with `fit="cover"`:
+
+```tsx
+import { Card, Image, Text } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = Array.from({ length: 8 }, (_, i) => ({
+  value: `image-${i + 1}`,
+  view: (
+    <Card shadow="sm" padding={0} withBorder radius="md" style={{ overflow: 'hidden' }} h="100%">
+      <Image
+        src={`https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/images/bg-${i + 1}.png`}
+        alt={`Gallery image ${i + 1}`}
+        h={180}
+        fit="cover"
+      />
+      <Text size="sm" ta="center" py="xs" fw={500}>
+        Photo {i + 1} of 8
+      </Text>
+    </Card>
+  ),
+}));
+
+function Demo() {
+  return (
+    <DepthSelect
+      data={data}
+      loop
+      controlsProps={{ labelFormatter: (item) => String(item.value) }}
+      w={400}
+      h={230}
+    />
+  );
+}
+```
+
+## Styles API
+
+`DepthSelect` supports
+[Styles API](https://mantine.dev/styles/styles-api/),
+you can add styles to any inner element of the component
+with `classNames` prop.
+
+```tsx
+import { Card, Text, Title } from '@mantine/core';
+import { DepthSelect, DepthSelectItem } from '@gfazioli/mantine-depth-select';
+
+const data: DepthSelectItem[] = [
+  { value: 'snap-1', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 1</Title></Card> },
+  { value: 'snap-2', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 2</Title></Card> },
+  { value: 'snap-3', view: <Card shadow="sm" p="lg" withBorder h="100%"><Title order={4}>Snapshot 3</Title></Card> },
+];
+
+function Demo() {
+  return (
+    <DepthSelect data={data} w={400} h={400} />
+  );
+}
+```
+
+## Props
+
+### DepthSelect props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ariaLabel` | `string` | `"Depth select"` | Accessible label for the component, |
+| `blurStep` | `number` | `1` | Blur increment per depth level in px, |
+| `children` | `React.ReactNode` | - | `DepthSelect.Item` elements, one per card, and anything else to render inside the component |
+| `controlsPosition` | `DepthSelectControlsPosition` | `"right"` | Position of the controls relative to the stack, |
+| `controlsProps` | `DepthSelectControlsProps` | - | Props passed to the built-in Controls component |
+| `data` | `DepthSelectItem[]` | `[]` | Array of items to display in the stack. When it has any, `DepthSelect.Item` children are ignored |
+| `defaultValue` | `string \| number` | - | Uncontrolled: initial selected value (defaults to first item) |
+| `loop` | `boolean` | `false` | Enable loop mode: navigation and the stack wrap from last to first and vice versa, |
+| `onChange` | `(value: string \| number) => void` | - | Called when the active value changes |
+| `opacityStep` | `number` | `0.15` | Opacity reduction per depth level, |
+| `scaleStep` | `number` | `0.1` | Scale reduction per depth level, |
+| `transitionDuration` | `number` | `400` | Transition duration in ms, |
+| `translateYStep` | `number` | `30` | Vertical offset per depth level in px, |
+| `value` | `string \| number` | - | Controlled: currently selected value |
+| `visibleCards` | `number` | `4` | Number of cards visible in the stack, |
+| `withControls` | `boolean` | `true` | Show built-in navigation controls, |
+| `withScrollNavigation` | `boolean` | `true` | Enable mouse wheel navigation, |
+
+### DepthSelectItem props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | Content rendered inside the card |
+| `value` | `string \| number` | required | Unique value identifying this item |
+
+### DepthSelectControls props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `downIcon` | `React.ReactNode` | - | Custom icon for the down button (navigate back toward the front) |
+| `justify` | `"center" \| "end" \| "start"` | - | Vertical alignment of controls: "start" (top), "center" (default), "end" (bottom) |
+| `labelFormatter` | `(item: { value: string \| number; view: ReactNode; }) => ReactNode` | - | Custom formatter for the label between arrows |
+| `upIcon` | `React.ReactNode` | - | Custom icon for the up button (navigate deeper into the stack) |
+
+## Styles API reference
+
+### DepthSelect Styles API reference
+
+**DepthSelect selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-DepthSelect-root` | Root element |
+| stack | `.mantine-DepthSelect-stack` | Stack wrapper containing all cards |
+| card | `.mantine-DepthSelect-card` | Individual card in the stack |
+| controls | `.mantine-DepthSelect-controls` | Controls wrapper (arrows + label) |
+| controlUp | `.mantine-DepthSelect-controlUp` | Up arrow button (go to next/older item) |
+| controlDown | `.mantine-DepthSelect-controlDown` | Down arrow button (go to previous/newer item) |
+| controlLabel | `.mantine-DepthSelect-controlLabel` | Label between arrow buttons |
+
+**DepthSelect CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--ds-transition-duration` | Controls animation transition duration |
+| root | `--ds-scale-step` | Controls scale reduction per depth level |
+| root | `--ds-translate-y-step` | Controls vertical offset per depth level |
+| root | `--ds-opacity-step` | Controls opacity reduction per depth level |
+| root | `--ds-blur-step` | Controls blur increment per depth level |
+| root | `--ds-visible-cards` | Number of visible cards in the stack (read-only: set from visibleCards, not read by the stylesheet) |
+
+**DepthSelect data attributes**
+
+| Selector | Attribute | Condition | Value |
+| --- | --- | --- | --- |
+| card | `data-active` | Card is the frontmost (active) card | - |
+| card | `data-depth` | Depth level of the card in the stack (0 = front); equals visibleCards on the hidden card waiting behind the stack, absent on the card that has just left the front | 0 \| 1 \| 2 \| ... |
+| card | `data-exited` | Card has just left the front of the stack | - |
+| root | `data-controls-position` | Position of navigation controls relative to the stack | right \| left |
+| controlUp | `data-disabled` | No more items to navigate to (at the end; never with loop and two or more items) | - |
+| controlDown | `data-disabled` | No more items to navigate back to (at the beginning; never with loop and two or more items) | - |
