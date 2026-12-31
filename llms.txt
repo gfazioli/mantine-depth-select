@@ -2,7 +2,7 @@
 
 > A 3D stack select component inspired by macOS Time Machine for React applications built with Mantine. Navigate through stacked cards with perspective transforms and smooth transitions.
 
-- Version: 2.2.0
+- Version: 2.2.1
 - Install: `npm install @gfazioli/mantine-depth-select`
 - Import: `import { DepthSelect } from '@gfazioli/mantine-depth-select';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-depth-select/styles.css';`
